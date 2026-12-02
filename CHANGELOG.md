@@ -1,5 +1,11 @@
 # Changelog — TW GridBuilder
 
+## [2.21.1] — 2026-12-02
+
+### Fix — Selects im Modul-Panel nicht bedienbar
+Module mit `class => 'selectpicker'` (bootstrap-select) zeigten im Panel ein totes Dropdown, weil kein `change`-Event ausgelöst wurde.
+Das Panel stellt solche Selects jetzt beim Laden automatisch auf eine native Auswahl (`form-control`) um; die Module müssen nicht mehr einzeln angepasst werden.
+
 ## [2.21.0] — 2026-10-22
 
 ### Feature — Frontend-Editing („Inhalte bearbeiten")

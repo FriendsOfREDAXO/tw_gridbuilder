@@ -131,6 +131,12 @@
       });
     }
     el.innerHTML = html;
+    // bootstrap-select feuert im Panel kein change (Selects wirken tot) -> Selects immer als native Auswahl ausgeben
+    el.querySelectorAll('select.selectpicker').forEach((sel) => {
+      sel.classList.remove('selectpicker');
+      sel.classList.add('form-control');
+      sel.removeAttribute('data-live-search');
+    });
     // Werte VOR rex:ready/initWidgets setzen, damit Media-Widgets korrekte Initialwerte lesen
     if (prefillCallback) prefillCallback(el);
     initWidgets(el);
