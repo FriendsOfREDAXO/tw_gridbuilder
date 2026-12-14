@@ -2,7 +2,7 @@
 /**
  * TW GridBuilder — Modul-Output
  * Rendert das Grid mit den enthaltenen Modulen.
- * @version 2.21.0
+ * @version 2.22.0
  */
 
 // rex_var::parse ersetzt REX_VALUE[1] – Sentinel-Check über Konkatenation vermeiden,
@@ -229,8 +229,81 @@ if (rex::isBackend()) {
 
 // Helfer: responsive Spacing-Klasse (base / md / lg)
 // md-Klasse wird nur gesetzt wenn abweichend von base, lg nur wenn abweichend von md
+// ── Abstände optional fließend (ab 2.22.0) ────────────────────────────────
+// Standard bleibt unverändert: Tailwind-Klassen (pt-4 md:pt-8 lg:pt-16).
+// Mit Addon-Config spacing_mode = "fluid" werden Abstände, die sich je Gerät
+// unterscheiden, als Inline-CSS ausgegeben (stufenlos von Smartphone über Tablet
+// bis Desktop, per clamp()/calc()). Das braucht kein Tailwind-Kompilieren und
+// keine fluid-Tailwind-Erweiterung. Gleiche Werte bleiben eine feste Klasse.
+// Config: spacing_mode ("classes"|"fluid"), spacing_step_rem (Schrittweite, Standard 0.25 = Tailwind-Spacing),
+// spacing_fluid_vw ("375,768,1280": Viewportbreiten in px für Smartphone, Tablet, Desktop).
+if (!function_exists('pb_spacing_cfg')) :
+function pb_spacing_cfg(): array {
+    static $cfg = null;
+    if ($cfg === null) {
+        $cfg = ['fluid' => false, 'step' => 0.25, 'vw' => [375, 768, 1280]];
+        if (class_exists('rex_addon') && rex_addon::exists('tw_gridbuilder')) {
+            $a = rex_addon::get('tw_gridbuilder');
+            $cfg['fluid'] = (string)$a->getConfig('spacing_mode', 'classes') === 'fluid';
+            $step = (float)$a->getConfig('spacing_step_rem', 0.25);
+            if ($step > 0 && $step <= 2) $cfg['step'] = $step;
+            $vw = array_map('intval', explode(',', (string)$a->getConfig('spacing_fluid_vw', '375,768,1280')));
+            if (count($vw) === 3 && $vw[0] > 0 && $vw[0] < $vw[1] && $vw[1] < $vw[2]) $cfg['vw'] = $vw;
+        }
+    }
+    return $cfg;
+}
+endif;
+
+// Zahl für CSS (max. 4 Nachkommastellen, ohne Endnullen)
+if (!function_exists('pb_css_num')) :
+function pb_css_num(float $x): string {
+    $s = rtrim(rtrim(number_format($x, 4, '.', ''), '0'), '.');
+    return $s === '' || $s === '-0' ? '0' : $s;
+}
+endif;
+
+// CSS-Wert (rem) mit stufenlosem Verlauf Smartphone (a) → Tablet (b) → Desktop (c); a, b, c in Tailwind-Schritten
+if (!function_exists('pb_fluid_value')) :
+function pb_fluid_value(int $a, int $b, int $c): string {
+    $cfg = pb_spacing_cfg();
+    $s = $cfg['step'];
+    [$v1, $v2, $v3] = array_map(static fn($px) => $px / 16, $cfg['vw']);
+    $ra = $a * $s; $rb = $b * $s; $rc = $c * $s;
+    $n = 'pb_css_num';
+    $t1 = $ra === $rb
+        ? $n($ra) . 'rem'
+        : 'clamp(' . $n(min($ra, $rb)) . 'rem, ' . $n($ra) . 'rem + ' . $n($rb - $ra) . ' * ((100vw - ' . $n($v1) . 'rem) / ' . $n($v2 - $v1) . '), ' . $n(max($ra, $rb)) . 'rem)';
+    if ($rb === $rc) return $t1;
+    $d = $rc - $rb;
+    $t2 = 'clamp(' . $n(min(0, $d)) . 'rem, ' . $n($d) . ' * ((100vw - ' . $n($v2) . 'rem) / ' . $n($v3 - $v2) . '), ' . $n(max(0, $d)) . 'rem)';
+    return 'calc(' . $t1 . ' + ' . $t2 . ')';
+}
+endif;
+
+// Style-Attribut (' style="…"') um weitere Deklarationen ergänzen; ohne Deklarationen unverändert
+if (!function_exists('pb_merge_style')) :
+function pb_merge_style(string $attr, array $decls): string {
+    if (!$decls) return $attr;
+    $css = implode(';', $decls) . ';';
+    if ($attr === '') return ' style="' . $css . '"';
+    $inner = substr($attr, 0, -1);
+    if (substr($inner, -1) !== ';') $inner .= ';';
+    return $inner . $css . '"';
+}
+endif;
+
 if (!function_exists('pb_resp_class')) :
-function pb_resp_class(string $base, string $md, string $lg, string $prefix): string {
+function pb_resp_class(string $base, string $md, string $lg, string $prefix, ?array &$fluid = null): string {
+    // Fließend (optional, Config spacing_mode = fluid): unterschiedliche Werte → Inline-CSS statt Klassen
+    static $props = ['pt-' => 'padding-top', 'pb-' => 'padding-bottom', 'px-' => 'padding-inline',
+                     'mt-' => 'margin-top', 'mb-' => 'margin-bottom', 'mx-' => 'margin-inline', 'gap-' => 'gap',
+                     'pl-' => 'padding-left', 'pr-' => 'padding-right', 'py-' => 'padding-block',
+                     'ml-' => 'margin-left', 'mr-' => 'margin-right', 'my-' => 'margin-block'];
+    if ($fluid !== null && isset($props[$prefix]) && ((string)$base !== (string)$md || (string)$md !== (string)$lg) && pb_spacing_cfg()['fluid']) {
+        $fluid[] = $props[$prefix] . ':' . pb_fluid_value((int)$base, (int)$md, (int)$lg);
+        return '';
+    }
     $parts = [$prefix . (int)$base];
     if ((string)$md !== (string)$base) $parts[] = 'md:' . $prefix . (int)$md;
     if ((string)$lg !== (string)$md)   $parts[] = 'lg:' . $prefix . (int)$lg;
@@ -287,15 +360,16 @@ foreach ($pb_data['rows'] as $row) {
     // Entscheidung allein anhand des Container-Dropdowns.
     $bg_on_section = $container_full;
 
+    $sec_fluid = [];
     $section_classes = implode(' ', array_filter([
         'pb-section',
         $bg_on_section ? $bg : '',
         $text_align,
-        pb_resp_class($py_top_base, $py_top_md, $py_top_lg, 'pt-'),
-        pb_resp_class($py_bot_base, $py_bot_md, $py_bot_lg, 'pb-'),
-        ($m_top_base !== '0' || $m_top_md !== '0' || $m_top_lg !== '0') ? pb_resp_class($m_top_base, $m_top_md, $m_top_lg, 'mt-') : '',
-        ($m_bot_base !== '0' || $m_bot_md !== '0' || $m_bot_lg !== '0') ? pb_resp_class($m_bot_base, $m_bot_md, $m_bot_lg, 'mb-') : '',
-        ($m_x_base   !== '0' || $m_x_md   !== '0' || $m_x_lg   !== '0') ? pb_resp_class($m_x_base, $m_x_md, $m_x_lg, 'mx-') : '',
+        pb_resp_class($py_top_base, $py_top_md, $py_top_lg, 'pt-', $sec_fluid),
+        pb_resp_class($py_bot_base, $py_bot_md, $py_bot_lg, 'pb-', $sec_fluid),
+        ($m_top_base !== '0' || $m_top_md !== '0' || $m_top_lg !== '0') ? pb_resp_class($m_top_base, $m_top_md, $m_top_lg, 'mt-', $sec_fluid) : '',
+        ($m_bot_base !== '0' || $m_bot_md !== '0' || $m_bot_lg !== '0') ? pb_resp_class($m_bot_base, $m_bot_md, $m_bot_lg, 'mb-', $sec_fluid) : '',
+        ($m_x_base   !== '0' || $m_x_md   !== '0' || $m_x_lg   !== '0') ? pb_resp_class($m_x_base, $m_x_md, $m_x_lg, 'mx-', $sec_fluid) : '',
         $bg_on_section && $bg_video ? 'relative z-10' : '',
     ]));
 
@@ -327,7 +401,7 @@ foreach ($pb_data['rows'] as $row) {
     $row_tag       = $row_link_href ? 'a' : 'div';
     $row_href_attr = $row_link_href ? ' href="' . htmlspecialchars($row_link_href, ENT_QUOTES) . '"' : '';
 
-    echo '<section class="' . $section_classes . '"' . ($bg_on_section ? $row_surface_attr : '') . ($bg_on_section && $bg_image ? ' style="' . pb_bg_image_style($bg_image) . '"' : '') . '>';
+    echo '<section class="' . $section_classes . '"' . ($bg_on_section ? $row_surface_attr : '') . pb_merge_style($bg_on_section && $bg_image ? ' style="' . pb_bg_image_style($bg_image) . '"' : '', $sec_fluid) . '>';
 
     if ($bg_on_section && $bg_video) {
         echo '<div class="video-docker"><video src="' . htmlspecialchars(rex_url::media($bg_video), ENT_QUOTES) . '" type="video/mp4" autoplay muted loop playsinline></video></div>';
@@ -359,9 +433,10 @@ foreach ($pb_data['rows'] as $row) {
         $stack_class = 'twgb-row--stack-until-lg';
     }
 
+    $grid_fluid = [];
     $grid_classes = implode(' ', array_filter([
         'grid grid-cols-12',
-        pb_resp_class($gap_base, $gap_md, $gap_lg, 'gap-'),
+        pb_resp_class($gap_base, $gap_md, $gap_lg, 'gap-', $grid_fluid),
         $align_v,
         $mobile_rev ? 'pb-mobile-reverse' : '',
         $row_divider ? 'divide-y divide-black/50 md:divide-y-0 md:divide-x' : '',
@@ -370,7 +445,7 @@ foreach ($pb_data['rows'] as $row) {
         $row_cols_count ? 'twgb-row--cols-' . $row_cols_count : '',
         $row_cell_spans ? 'twgb-row--span-' . implode('-', $row_cell_spans) : '',
     ]));
-    echo '<div class="' . $grid_classes . '">';
+    echo '<div class="' . $grid_classes . '"' . pb_merge_style('', $grid_fluid) . '>';
 
     foreach ($row['cells'] ?? [] as $cell_index => $cell) {
         $span  = max(1, min(12, (int)($cell['span'] ?? 12)));
@@ -411,14 +486,15 @@ foreach ($pb_data['rows'] as $row) {
         $cell_style = $cell_bg_image ? ' style="' . pb_bg_image_style($cell_bg_image) . '"' : '';
         $cell_surface_attr = pb_surface_attr($cell);
 
+        $cell_fluid = [];
         $cell_classes = array_filter([
             'col-span-' . $span,
-            $cell_pt_base !== '0' || $cell_pt_md !== '0' || $cell_pt_lg !== '0' ? pb_resp_class($cell_pt_base, $cell_pt_md, $cell_pt_lg, 'pt-') : '',
-            $cell_pb_base !== '0' || $cell_pb_md !== '0' || $cell_pb_lg !== '0' ? pb_resp_class($cell_pb_base, $cell_pb_md, $cell_pb_lg, 'pb-') : '',
-            $cell_px_base !== '0' || $cell_px_md !== '0' || $cell_px_lg !== '0' ? pb_resp_class($cell_px_base, $cell_px_md, $cell_px_lg, 'px-') : '',
-            $cell_mt_base !== '0' || $cell_mt_md !== '0' || $cell_mt_lg !== '0' ? pb_resp_class($cell_mt_base, $cell_mt_md, $cell_mt_lg, 'mt-') : '',
-            $cell_mb_base !== '0' || $cell_mb_md !== '0' || $cell_mb_lg !== '0' ? pb_resp_class($cell_mb_base, $cell_mb_md, $cell_mb_lg, 'mb-') : '',
-            $cell_mx_base !== '0' || $cell_mx_md !== '0' || $cell_mx_lg !== '0' ? pb_resp_class($cell_mx_base, $cell_mx_md, $cell_mx_lg, 'mx-') : '',
+            $cell_pt_base !== '0' || $cell_pt_md !== '0' || $cell_pt_lg !== '0' ? pb_resp_class($cell_pt_base, $cell_pt_md, $cell_pt_lg, 'pt-', $cell_fluid) : '',
+            $cell_pb_base !== '0' || $cell_pb_md !== '0' || $cell_pb_lg !== '0' ? pb_resp_class($cell_pb_base, $cell_pb_md, $cell_pb_lg, 'pb-', $cell_fluid) : '',
+            $cell_px_base !== '0' || $cell_px_md !== '0' || $cell_px_lg !== '0' ? pb_resp_class($cell_px_base, $cell_px_md, $cell_px_lg, 'px-', $cell_fluid) : '',
+            $cell_mt_base !== '0' || $cell_mt_md !== '0' || $cell_mt_lg !== '0' ? pb_resp_class($cell_mt_base, $cell_mt_md, $cell_mt_lg, 'mt-', $cell_fluid) : '',
+            $cell_mb_base !== '0' || $cell_mb_md !== '0' || $cell_mb_lg !== '0' ? pb_resp_class($cell_mb_base, $cell_mb_md, $cell_mb_lg, 'mb-', $cell_fluid) : '',
+            $cell_mx_base !== '0' || $cell_mx_md !== '0' || $cell_mx_lg !== '0' ? pb_resp_class($cell_mx_base, $cell_mx_md, $cell_mx_lg, 'mx-', $cell_fluid) : '',
             $cell_align === 'center' ? 'flex flex-col justify-center' : '',
             $cell_align === 'end'    ? 'flex flex-col justify-end'    : '',
             $cell_text_align,
@@ -433,7 +509,7 @@ foreach ($pb_data['rows'] as $row) {
             'twgb-cell--span-' . $span,
         ]);
 
-        echo '<' . $cell_tag . ' class="' . implode(' ', $cell_classes) . '"' . $cell_href_attr . $cell_surface_attr . $cell_style . ($cell_anim_attr ? ' ' . $cell_anim_attr : '') . '>';
+        echo '<' . $cell_tag . ' class="' . implode(' ', $cell_classes) . '"' . $cell_href_attr . $cell_surface_attr . pb_merge_style($cell_style, $cell_fluid) . ($cell_anim_attr ? ' ' . $cell_anim_attr : '') . '>';
 
         if ($cell_bg_video) {
             echo '<div class="video-docker"><video src="' . htmlspecialchars(rex_url::media($cell_bg_video), ENT_QUOTES) . '" type="video/mp4" autoplay muted loop playsinline></video></div>';

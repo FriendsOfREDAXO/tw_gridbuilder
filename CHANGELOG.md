@@ -1,5 +1,17 @@
 # Changelog — TW GridBuilder
 
+## [2.22.0] — 2026-12-14
+
+### Feature — Abstände optional fließend (ohne Kompilieren)
+Haben Innen-/Außenabstände und Spalten-Gap für Smartphone, Tablet und Desktop unterschiedliche Werte, kann das Modul sie jetzt **stufenlos** ausgeben statt in drei festen Stufen. Die Werte werden als Inline-CSS (`clamp()`/`calc()`) geschrieben. Das braucht **kein Tailwind-Kompilieren** und keine fluid-Tailwind-Erweiterung im Projekt.
+
+- **Standard unverändert (abwärtskompatibel):** Ohne Config bleibt die Ausgabe **byte-identisch** (`pt-4 md:pt-8 lg:pt-16`). Nur wenn `spacing_mode` = `fluid` gesetzt ist, ändert sich die Ausgabe.
+- **Aktivieren:** `rex_addon::get('tw_gridbuilder')->setConfig('spacing_mode', 'fluid');` (zurück: `'classes'`).
+- **Optionale Config:** `spacing_fluid_vw` (Viewportbreiten in px für Smartphone, Tablet, Desktop, Standard `375,768,1280`) und `spacing_step_rem` (Größe eines Schritts, Standard `0.25` rem wie Tailwind-Spacing).
+- **Verlauf:** Smartphone-Wert bis 375 px, Tablet-Wert bei 768 px, Desktop-Wert ab 1280 px, dazwischen linear. Gleiche Werte bleiben eine feste Klasse.
+- **Betrifft:** Zeile (oben/unten innen, außen oben/unten/links-rechts), Spalten-Gap, Zelle (Innen- und Außenabstände).
+- **Nach dem Update** `module/output.php` (Modulversion 2.22.0) in die bestehende Modul-Definition übernehmen; ohne die Config ändert sich nichts. Gespeicherte Daten und `REX_VALUE[1]` bleiben unverändert.
+
 ## [2.21.1] — 2026-12-02
 
 ### Fix — Selects im Modul-Panel nicht bedienbar

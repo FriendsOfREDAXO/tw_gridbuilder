@@ -44,3 +44,16 @@ if (rex_string::versionCompare($this->getVersion(), '2.21.0', '<')) {
         . '<code>frontend_edit = "1"</code> im Input freigegeben – siehe README, Abschnitt „Frontend-Editing“.'
     );
 }
+
+if (rex_string::versionCompare($this->getVersion(), '2.22.0', '<')) {
+    $this->setProperty(
+        'successmsg',
+        '<br><strong>Updatehinweis TW GridBuilder 2.22.0:</strong> '
+        . 'Neue, optionale Ausgabe der Abstände als stufenlose Inline-CSS-Werte, standardmäßig <strong>aus</strong> '
+        . '(Addon-Config <code>spacing_mode</code> = <code>fluid</code> zum Aktivieren; siehe README, Abschnitt '
+        . '„Abstände fließend“). Dafür bitte <code>module/output.php</code> der bestehenden GridBuilder-Moduldefinition '
+        . 'auf Version <strong>2.22.0</strong> aktualisieren (nur den Code ersetzen, Modul nicht neu anlegen). '
+        . 'Ohne diese Aktualisierung und ohne gesetzte Config ändert sich nichts; gespeicherte Slice-Inhalte und '
+        . '<code>REX_VALUE[1]</code> bleiben unverändert.'
+    );
+}

@@ -18,6 +18,18 @@ Verbindliche Regeln für jede Weiterentwicklung:
 
 ---
 
+## Abstände fließend (optional, ab 2.22.0)
+
+Standardmäßig gibt das Modul Abstände als Tailwind-Klassen aus (`pt-4 md:pt-8 lg:pt-16`). Mit der Addon-Config `spacing_mode` = `fluid` werden Abstände mit unterschiedlichen Werten je Gerät stattdessen **stufenlos** als Inline-CSS ausgegeben – ohne Kompilieren und ohne fluid-Tailwind. Gleiche Werte bleiben eine feste Klasse. Ohne die Config ist die Ausgabe unverändert.
+
+```php
+rex_addon::get('tw_gridbuilder')->setConfig('spacing_mode', 'fluid');            // zurück: 'classes'
+rex_addon::get('tw_gridbuilder')->setConfig('spacing_fluid_vw', '375,768,1280'); // Smartphone, Tablet, Desktop (px)
+rex_addon::get('tw_gridbuilder')->setConfig('spacing_step_rem', 0.25);           // Größe eines Schritts in rem
+```
+
+---
+
 ## Updatehinweis für 2.21.0
 
 Neues, optionales **Frontend-Editing** (standardmäßig aus, siehe Abschnitt „Frontend-Editing“).
