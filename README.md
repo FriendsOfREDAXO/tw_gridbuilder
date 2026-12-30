@@ -311,8 +311,6 @@ Hintergrund (Tailwind-Utility), `data-surface` steuert die Schriftfarben.
 Kopieren – mit und ohne Tailwind, **ohne weiteres Addon** – stehen in
 [`docs/farbkontext.md`](docs/farbkontext.md). Ohne solches CSS bleibt `data-surface`
 wirkungslos (kein Fehler); „Automatisch" verhält sich wie in Versionen vor 2.20.0.
-Wer das getaweb-`base`-Addon (≥ 12.4.0) nutzt, bekommt dieses CSS bereits als
-`theme-tokens.css` mitgeliefert.
 
 ### Modulfilter
 

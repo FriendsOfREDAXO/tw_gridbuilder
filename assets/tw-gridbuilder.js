@@ -1,5 +1,5 @@
 /**
- * Getaweb Pagebuilder – Vue 3 Grid-Builder
+ * TW GridBuilder – Vue 3 Grid-Builder
  */
 (function () {
   'use strict';
