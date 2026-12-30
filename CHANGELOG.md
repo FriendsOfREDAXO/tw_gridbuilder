@@ -1,5 +1,11 @@
 # Changelog — TW GridBuilder
 
+## [2.22.1] — 2026-12-30
+
+### Doku
+- README, CHANGELOG und `docs/farbkontext.md` allgemein gehalten: Hinweise auf einzelne Projekte entfernt.
+- Keine Änderung am Verhalten. Der Modul-Code bleibt auf Version 2.22.0 und muss nicht neu übernommen werden.
+
 ## [2.22.0] — 2026-12-14
 
 ### Feature — Abstände optional fließend (ohne Kompilieren)
