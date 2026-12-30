@@ -112,7 +112,7 @@ $id = 'teaser-' . $this->slice->id . '-' . ($context->slotId ?? '');
 
 Dafür ist in den Modulen nichts vorzubereiten. Bearbeiten lassen sich die Felder `Text`, `Textarea` und `Editor`, wenn das Modul ihren Wert unverändert ausgibt: Text mit `escape()`, mehrzeiligen Text auch mit `nl2br()`. Was ein Modul kürzt, umwandelt oder in ein Attribut schreibt, wird im Formular geändert. Das gilt auch für leere Felder und für Einträge in Listen.
 
-Beim Bearbeiten steht um jeden Text ein zusätzliches Element (`<span data-twgb-text>` oder `<div data-twgb-text>`). Besucher bekommen es nie.
+Beim Bearbeiten steht um jeden Text ein zusätzliches Element (`<span data-twgb-text>` oder `<div data-twgb-text>`). Besucher bekommen es nie. Um die Stellen zu finden, wird `output()` dann ein zweites Mal aufgerufen. Ein Modul, das dabei etwas sammelt, zum Beispiel für ein Inhaltsverzeichnis, sammelt beim Bearbeiten also doppelt.
 
 ### Rechte
 

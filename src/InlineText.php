@@ -10,11 +10,11 @@ use Redaxo\Core\Form\Field\Text;
 use Redaxo\Core\Form\Field\Textarea;
 use Redaxo\Core\Form\Form;
 use Redaxo\Core\Form\FormSchema;
+use Redaxo\Core\View\Html;
 use Redaxo\Core\View\HtmlAttributes;
 use ReflectionMethod;
 use Throwable;
 
-use function count;
 use function in_array;
 use function is_string;
 use function strlen;
@@ -41,7 +41,13 @@ final class InlineText
     private const array VOID = ['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr'];
 
     /** Darin lässt sich Text nicht sinnvoll anklicken und tippen */
-    private const string RAW = 'script|style|textarea|title|option|select|button|template|summary|label';
+    private const string RAW = 'script|style|textarea|title|option|select|button|template|summary|label|svg|math';
+
+    /** Hierin sind keine Blöcke erlaubt, also auch kein `<div>` für den Texteditor */
+    private const array PHRASING = ['p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'span', 'em', 'strong', 'b', 'i', 'small'];
+
+    /** Tags mit Attributen in Anführungszeichen, Kommentare und die Inhalte von Skripten */
+    private const string TAGS = '~<!--.*?-->|<(script|style)\b.*?</\1\s*>|<(/?)([a-z][a-z0-9-]*)(?:[^>"\']++|"[^"]*+"|\'[^\']*+\')*+>~is';
 
     /** @var array<string, array<string, mixed>> Einstellungen der Texteditoren auf dieser Seite, nach Profil */
     private static array $profiles = [];
@@ -71,10 +77,16 @@ final class InlineText
         // Ein eigenes Formular kann Felder weglassen oder sperren. Das gilt dann auch auf der Seite.
         if ($names && Module::class !== new ReflectionMethod($module, 'input')->getDeclaringClass()->name) {
             $html = $module->input(Blocks::form($module));
+            if (preg_match('~<fieldset[^>]*\sdisabled\b~i', $html)) {
+                return [];
+            }
             $names = array_values(array_filter($names, static function (string $name) use ($html): bool {
                 $attribute = preg_quote(' name="' . Blocks::FORM_NAME . '[' . $name . ']"', '~');
 
-                return 1 === preg_match('~<[^<>]*' . $attribute . '[^<>]*>~', $html, $tag) && !preg_match('~\s(?:disabled|readonly)\b~', $tag[0]);
+                return 1 === preg_match('~<[^<>]*' . $attribute . '[^<>]*>~', $html, $tag)
+                    && !preg_match('~\stype="hidden"~i', $tag[0])
+                    // ohne die Werte der Attribute, darin kann das Wort auch stehen
+                    && !preg_match('~\s(?:disabled|readonly)\b~i', (string) preg_replace('~"[^"]*"~', '', $tag[0]));
             }));
         }
 
@@ -96,7 +108,7 @@ final class InlineText
     public static function render(string $output, array $slot, ArticleSlice $slice, string $rowId, string $cellId): string
     {
         // die Zeichen dürfen nicht schon vorkommen, und ohne gültiges UTF-8 lässt sich nicht suchen
-        if (1 !== preg_match('//u', $output) || preg_match('/[\x{E0FF}-\x{E1FF}]/u', $output)) {
+        if (1 !== preg_match('//u', $output) || self::strip($output) !== $output) {
             return $output;
         }
         try {
@@ -129,7 +141,7 @@ final class InlineText
                 $field instanceof Editor => 'rich',
                 $field instanceof Textarea => 'lines',
                 default => 'plain',
-            }, $field instanceof Editor ? $field->profile : null];
+            }, $field instanceof Editor ? $field->profile : null, self::label($field->label) . ' (' . self::label($module::name()) . ')'];
         }
         if (!$texts) {
             return null;
@@ -176,27 +188,36 @@ final class InlineText
     /**
      * Macht aus den Zeichen bearbeitbare Elemente, oder entfernt sie.
      *
-     * @param array<int, array{string, string, string, ?string}> $texts Name, Wert, Art und Editor-Profil
+     * @param array<int, array{string, string, string, ?string, string}> $texts Name, Wert, Art, Editor-Profil und Beschriftung
      */
     private static function resolve(string $html, array $texts): string
     {
-        return self::strip((string) preg_replace_callback('/([\x{E100}-\x{E1FF}])(.*?)\x{E0FF}/us', static function (array $match) use ($html, $texts): string {
+        $editors = [];
+
+        return self::strip((string) preg_replace_callback('/([\x{E100}-\x{E1FF}])(.*?)\x{E0FF}/us', static function (array $match) use ($html, $texts, &$editors): string {
             [$whole, $offset] = $match[0];
             $inner = $match[2][0];
             $text = $texts[mb_ord($match[1][0]) - self::FIRST] ?? null;
             // steckt ein weiterer Anfang darin, wurde ein Wert gekürzt
-            if (null === $text || preg_match('/[\x{E0FF}-\x{E1FF}]/u', $inner) || self::isInTag($html, $offset) || self::isInRaw($html, $offset)) {
+            if (null === $text || preg_match('/[\x{E0FF}-\x{E1FF}]/u', $inner)) {
+                return self::strip($whole);
+            }
+            $open = self::openTags($html, $offset);
+            if (null === $open || array_intersect($open, explode('|', self::RAW))) {
                 return self::strip($whole);
             }
 
-            [$name, $value, $mode, $profile] = $text;
-            $attributes = ['data-twgb-text' => $name, 'data-twgb-mode' => $mode, 'data-twgb-version' => self::version($value)];
+            [$name, $value, $mode, $profile, $label] = $text;
+            $attributes = ['data-twgb-text' => $name, 'data-twgb-mode' => $mode, 'data-twgb-version' => self::version($value), 'data-twgb-label' => $label];
 
             if ('rich' === $mode) {
                 // der Editor beginnt mit dem gespeicherten Wert; die Ausgabe darf abweichen, muss aber vollständig sein
-                if (!self::isBalanced($inner)) {
+                $isBlock = preg_match('~<(?:p|h[1-6]|ul|ol|div|table|blockquote|figure|pre|hr)\b~i', $inner) && !array_intersect($open, self::PHRASING);
+                // zwei Editoren für dasselbe Feld würden sich gegenseitig überschreiben
+                if (!$isBlock || isset($editors[$name]) || !self::isBalanced($inner)) {
                     return self::strip($whole);
                 }
+                $editors[$name] = true;
                 $config = Tiptap::clientConfig(Tiptap::profile($profile));
                 self::$profiles[$key = $profile ?? ''] = $config;
 
@@ -238,18 +259,43 @@ final class InlineText
         return !$open;
     }
 
-    private static function isInTag(string $html, int $offset): bool
+    /**
+     * Die Elemente, in denen eine Stelle steht.
+     *
+     * @return list<string>|null `null` in einem Tag, einem Kommentar oder einem Skript
+     */
+    private static function openTags(string $html, int $offset): ?array
     {
-        $before = substr($html, 0, $offset);
+        if (false === preg_match_all(self::TAGS, $html, $tags, PREG_SET_ORDER | PREG_OFFSET_CAPTURE)) {
+            return null;
+        }
+        $open = [];
+        foreach ($tags as $tag) {
+            [$text, $start] = $tag[0];
+            if ($start > $offset) {
+                break;
+            }
+            if ($offset < $start + strlen($text)) {
+                return null;
+            }
+            $name = strtolower($tag[3][0] ?? '');
+            if ('' === $name || in_array($name, self::VOID, true) || str_ends_with($text, '/>')) {
+                continue;
+            }
+            if ('' === $tag[2][0]) {
+                $open[] = $name;
+            } elseif (false !== $index = array_search($name, array_reverse($open, true), true)) {
+                // was darin offen blieb, zum Beispiel `<li>`, endet mit
+                array_splice($open, $index);
+            }
+        }
 
-        return (int) strrpos('>' . $before, '<') > (int) strrpos('>' . $before, '>');
+        return $open;
     }
 
-    private static function isInRaw(string $html, int $offset): bool
+    private static function label(mixed $label): string
     {
-        preg_match_all('~<(/?)(' . self::RAW . ')\b~i', substr($html, 0, $offset), $tags, PREG_SET_ORDER);
-
-        return [] !== $tags && '' === $tags[count($tags) - 1][1];
+        return html_entity_decode(strip_tags((string) Html::from($label)), ENT_QUOTES);
     }
 
     /** Entfernt die Zeichen, auch in JSON (`\ue100`) und in Adressen (`%EE%84%80`) */

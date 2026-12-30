@@ -133,6 +133,7 @@
       }
     }
     const { twgbSlice: slice, twgbLanguage: language, twgbRevision: revision, twgbCell: cell, twgbSlot: id } = slot.dataset;
+    lock(true);
     active = { slot, opener, data: { slice, language, revision, cell, slot: id } };
     items.forEach((item) => item.frame.classList.toggle('active', item.slot === slot));
     iframe.src = config.editor + (config.editor.includes('?') ? '&' : '?') + new URLSearchParams(active.data);
@@ -158,6 +159,7 @@
     items.forEach((item) => item.frame.classList.remove('active'));
     active?.opener?.focus();
     active = null;
+    lock(false);
     place();
     return true;
   }
@@ -203,6 +205,14 @@
   /** Geänderte Zeilen: Element der Zeile → Breiten */
   const columns = new Map();
 
+  /** Texte und Griffe ruhen, solange das Panel offen ist oder gespeichert wird: Danach lädt die Seite neu. */
+  let locked = false;
+  const locks = [];
+  function lock(on) {
+    locked = on;
+    locks.forEach((set) => set(on));
+  }
+
   function say(message, error = false) {
     status.textContent = message;
     status.classList.toggle('error', error);
@@ -246,12 +256,16 @@
     }
     const lines = mode === 'lines';
     const original = read(element);
-    element.contentEditable = 'plaintext-only';
-    if (element.contentEditable !== 'plaintext-only') {
-      element.contentEditable = 'true';
-    }
+    const setLocked = (on) => {
+      element.contentEditable = on ? 'false' : 'plaintext-only';
+      if (!on && element.contentEditable !== 'plaintext-only') {
+        element.contentEditable = 'true';
+      }
+    };
+    setLocked(false);
+    locks.push(setLocked);
     element.setAttribute('role', 'textbox');
-    element.setAttribute('aria-label', text.text);
+    element.setAttribute('aria-label', element.dataset.twgbLabel);
     element.setAttribute('aria-multiline', String(lines));
     element.addEventListener('input', () => {
       let value = read(element);
@@ -294,28 +308,41 @@
     const original = element.dataset.twgbValue;
     let starting = false;
     const mount = async (point) => {
-      if (starting) {
+      if (starting || locked) {
         return;
       }
       starting = true;
+      const before = document.activeElement;
       const api = window.RexTiptap;
       await api?.load?.();
-      const instance = api?.inline?.(element, config.profiles[element.dataset.twgbProfile], { value: original, label: text.text });
+      // wer inzwischen weitergegangen ist, wird nicht zurückgeholt
+      const stays = document.activeElement === before && !locked;
+      const instance = api?.inline?.(element, config.profiles[element.dataset.twgbProfile], { value: original, label: element.dataset.twgbLabel });
       if (!instance) {
         starting = false;
-        say(text.failed, true);
+        say(text.editor, true);
         return;
       }
-      element.removeAttribute('tabindex');
+      // ab jetzt hat das Feld des Editors Rolle und Namen
+      ['tabindex', 'role', 'aria-label'].forEach((name) => element.removeAttribute(name));
+      const setLocked = (on) => instance.editor.setEditable(!on, false);
+      setLocked(locked);
+      locks.push(setLocked);
       element.addEventListener('rex-tiptap:change', (event) => setText(element, event.detail.value, original));
+      if (!stays) {
+        return;
+      }
       const position = point ? instance.editor.view.posAtCoords(point) : null;
       instance.editor.chain().focus(position ? position.pos : 'end').run();
       place();
     };
     element.tabIndex = 0;
+    element.setAttribute('role', 'textbox');
+    element.setAttribute('aria-label', element.dataset.twgbLabel);
+    element.setAttribute('aria-multiline', 'true');
     element.addEventListener('focus', () => mount(null));
     element.addEventListener('pointerdown', (event) => {
-      if (!starting) {
+      if (!starting && !locked) {
         event.preventDefault();
         mount({ left: event.clientX, top: event.clientY });
       }
@@ -381,7 +408,7 @@
       };
 
       button.addEventListener('pointerdown', (event) => {
-        if (event.button || active) {
+        if (event.button || locked) {
           return;
         }
         event.preventDefault();
@@ -391,7 +418,7 @@
         const [from, width] = [event.clientX, spans[i]];
         // Breite eines Zwölftels samt Abstand
         const unit = (row.getBoundingClientRect().width + (parseFloat(getComputedStyle(row).columnGap) || 0)) / 12;
-        const move = (e) => resize(width + Math.round((e.clientX - from) / unit));
+        const move = (e) => locked || resize(width + Math.round((e.clientX - from) / unit));
         const end = () => {
           button.classList.remove('drag');
           button.removeEventListener('pointermove', move);
@@ -401,7 +428,7 @@
       });
       button.addEventListener('keydown', (event) => {
         const step = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 }[event.key];
-        if (step && !active) {
+        if (step && !locked) {
           event.preventDefault();
           resize(spans[i] + step);
         }
@@ -433,6 +460,7 @@
       }))),
     });
     save.disabled = discard.disabled = true;
+    lock(true);
     say(text.saving);
     // ohne gültige Sitzung kommt statt JSON eine ganze Seite zurück
     const result = await fetch(config.save, { method: 'POST', body }).then((response) => response.json()).catch(() => ({}));
@@ -442,6 +470,7 @@
       return;
     }
     save.disabled = discard.disabled = false;
+    lock(false);
     say(result.error || text.failed, true);
   }
 
@@ -468,7 +497,11 @@
     if (!item) {
       return;
     }
-    if (inText(event.target) || pressedInText) {
+    if (locked && !active) {
+      event.preventDefault();
+      return;
+    }
+    if (!locked && (inText(event.target) || pressedInText)) {
       // tippen statt einem Link folgen
       if (event.target.closest('a')) {
         event.preventDefault();

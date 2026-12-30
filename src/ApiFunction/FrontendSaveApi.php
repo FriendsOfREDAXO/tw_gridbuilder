@@ -10,8 +10,11 @@ use Redaxo\Core\ApiFunction\ApiFunction;
 use Redaxo\Core\ApiFunction\AsApiFunction;
 use Redaxo\Core\ApiFunction\Exception\ApiFunctionException;
 use Redaxo\Core\ApiFunction\Result;
+use Redaxo\Core\Content\ArticleCache;
 use Redaxo\Core\Content\ArticleSlice;
 use Redaxo\Core\Content\ContentHandler;
+use Redaxo\Core\Content\Module;
+use Redaxo\Core\Database\Sql;
 use Redaxo\Core\Exception\UserMessageException;
 use Redaxo\Core\Form\FormSchema;
 use Redaxo\Core\Http\Request;
@@ -32,7 +35,7 @@ final class FrontendSaveApi extends ApiFunction
 {
     protected bool $published = true;
 
-    /** @var array<int, array{ArticleSlice, array{rows: list<array<string, mixed>>}, array<string, array{int, int, int}>}> Block, Layout und geänderte Module */
+    /** @var array<int, array{ArticleSlice, array{rows: list<array<string, mixed>>}, array<string, array{Module, array{int, int, int}}>}> Block, Layout und geänderte Module mit ihrem Platz */
     private array $slices = [];
 
     #[Override]
@@ -48,12 +51,7 @@ final class FrontendSaveApi extends ApiFunction
             foreach (self::list('columns') as $change) {
                 $this->columns($change);
             }
-            foreach ($this->slices as [$slice, $layout, $changed]) {
-                $slice = ContentHandler::editSlice($slice->id, ['layout' => $layout] + $slice->data);
-                foreach ($changed as [$r, $c, $s]) {
-                    Blocks::module($layout['rows'][$r]['cells'][$c]['modules'][$s], $slice)?->afterSave();
-                }
-            }
+            $this->save();
             $this->send(['saved' => true]);
         } catch (ApiFunctionException|UserMessageException $e) {
             $this->send(['error' => html_entity_decode(strip_tags($e->getMessage()), ENT_QUOTES)], Response::HTTP_BAD_REQUEST);
@@ -86,9 +84,36 @@ final class FrontendSaveApi extends ApiFunction
         if (!$form->isValid()) {
             throw new ApiFunctionException($module::name() . ' – ' . Blocks::errorText($form));
         }
-        $module->beforeSave();
         $slot['values'] = Blocks::values($module);
-        $this->slices[$slice->id][2][$slot['id']] = [$r, $c, $s];
+        $this->slices[$slice->id][2][$slot['id']] = [$module, [$r, $c, $s]];
+    }
+
+    /** Erst wenn alles geprüft ist, laufen die eigenen Schritte der Module. */
+    private function save(): void
+    {
+        $saved = Sql::factory()->transactional(function (): array {
+            $saved = [];
+            foreach ($this->slices as [$slice, $layout, $changed]) {
+                foreach ($changed as [$module, [$r, $c, $s]]) {
+                    $module->beforeSave();
+                    $layout['rows'][$r]['cells'][$c]['modules'][$s]['values'] = Blocks::values($module);
+                }
+                $slice = ContentHandler::editSlice($slice->id, ['layout' => $layout] + $slice->data);
+                foreach ($changed as [, [$r, $c, $s]]) {
+                    $saved[] = [$slice, $layout['rows'][$r]['cells'][$c]['modules'][$s]];
+                }
+            }
+
+            return $saved;
+        });
+
+        foreach ($this->slices as [$slice]) {
+            // vor dem Abschluss kann ein anderer Aufruf noch den alten Stand in den Cache gelegt haben
+            ArticleCache::deleteContent($slice->articleId, $slice->languageId);
+        }
+        foreach ($saved as [$slice, $slot]) {
+            Blocks::module($slot, $slice)?->afterSave();
+        }
     }
 
     /** @param array<array-key, mixed> $change */

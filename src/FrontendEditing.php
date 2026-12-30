@@ -173,7 +173,7 @@ final class FrontendEditing
                 'saving' => I18n::rawMsg('tw_gridbuilder_fe_saving'),
                 'saved' => I18n::rawMsg('tw_gridbuilder_fe_saved'),
                 'failed' => I18n::rawMsg('tw_gridbuilder_fe_failed'),
-                'text' => I18n::rawMsg('tw_gridbuilder_fe_text'),
+                'editor' => I18n::rawMsg('tw_gridbuilder_fe_editor'),
                 'columns' => I18n::rawMsg('tw_gridbuilder_fe_columns'),
                 'width' => I18n::rawMsg('tw_gridbuilder_fe_width'),
             ],
