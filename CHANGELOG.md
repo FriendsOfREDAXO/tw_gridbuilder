@@ -61,8 +61,7 @@ Zeilen- und Zellen-Panel haben im Abschnitt **„Hintergrund"** ein neues Feld
 `data-surface="…"`-Attribut aus, über das das **Projekt-CSS** Schrift-, Link- und
 Hover-Farben passend zum Untergrund festlegt. Konzept, CSS-Vertrag und eine
 fertige Umsetzung zum Kopieren (mit und ohne Tailwind, ganz ohne weiteres Addon):
-**`docs/farbkontext.md`**. Wer das getaweb-`base`-Addon (≥ 12.4.0) nutzt, bekommt
-dieses CSS bereits als `theme-tokens.css` mitgeliefert.
+**`docs/farbkontext.md`**.
 
 #### Hintergrund / Motivation
 
@@ -524,7 +523,7 @@ Das Panel war auf ~1300px Höhe mit neun gleichwertigen, permanent offenen Grupp
 ### Verbesserungen
 - `package.yml`: Autor auf „Friends Of REDAXO" geändert, Supportpage auf GitHub-Repo, PHP-Mindestversion `>=8.1` ergänzt
 - `composer.json` mit PSR-4-Autoload hinzugefügt
-- `LICENSE` → `LICENSE.md` umbenannt (FOR-Konvention), Copyright auf Friends Of REDAXO umgestellt (ursprünglich entwickelt von getaweb)
+- `LICENSE` → `LICENSE.md` umbenannt (FOR-Konvention), Copyright auf Friends Of REDAXO umgestellt
 
 ### Doku
 - README: Hinweis ergänzt, dass die Idee von [gridblock](https://github.com/iceman-fx/gridblock) inspiriert ist — TW GridBuilder benötigt dank mitgelieferter, fertig kompilierter CSS-Datei keinen eigenen Tailwind-Build-Prozess im Projekt
