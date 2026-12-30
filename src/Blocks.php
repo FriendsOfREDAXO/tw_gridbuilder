@@ -97,8 +97,12 @@ final class Blocks
         return $form;
     }
 
-    /** Prüft die Werte, die das Modul schon hat, wie ein abgesendetes Formular. */
-    public static function resubmit(Module $module): Form
+    /**
+     * Prüft die Werte, die das Modul schon hat, wie ein abgesendetes Formular.
+     *
+     * @param array<string, string> $changes neue Eingaben für einzelne Felder
+     */
+    public static function resubmit(Module $module, array $changes = []): Form
     {
         $raw = [];
         foreach (FormSchema::of($module::class)->fields as $name => $definition) {
@@ -106,7 +110,7 @@ final class Blocks
         }
 
         $form = self::form($module);
-        self::check($form, $module, $form->submit($raw));
+        self::check($form, $module, $form->submit($changes + $raw));
 
         return $form;
     }

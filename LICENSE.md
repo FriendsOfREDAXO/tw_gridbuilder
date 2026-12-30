@@ -19,3 +19,17 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+---
+
+## Enthaltene Software anderer
+
+### fluid
+
+Das Bearbeiten von Texten direkt auf der Seite und die Griffe zwischen den Spalten (`src/InlineText.php`, `assets/tw-gridbuilder-fe.js`) enthalten Teile aus [fluid](https://github.com/KLXM/fluid).
+
+MIT License
+
+Copyright (c) 2026 KLXM Crossmedia GmbH and contributors
+
+Es gilt der oben abgedruckte Text der MIT-Lizenz.

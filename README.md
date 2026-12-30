@@ -83,7 +83,15 @@ Die Werte bleiben gespeichert. Einen Eintrag zu löschen setzt ihn also nicht zu
 
 ### Bearbeiten im Frontend
 
-Wer im Backend angemeldet ist, sieht auf der Website den Knopf **Inhalte bearbeiten**. Ein Klick auf einen Inhalt öffnet das normale Formular des Moduls, die Seite ändert sich beim Tippen mit. Gespeichert wird erst mit **Speichern**. Zeilen, Spalten und Abstände bleiben dem Backend vorbehalten. Es gelten dieselben Rechte wie dort.
+Wer im Backend angemeldet ist, sieht auf der Website den Knopf **Inhalte bearbeiten**. Danach geht es direkt auf der Seite weiter:
+
+- **Text ändern:** in den Text klicken und tippen.
+- **Spalten breiter oder schmaler machen:** den Griff zwischen zwei Spalten ziehen, oder ihn mit Tab auswählen und die Pfeiltasten benutzen. Die Breiten rasten in Zwölfteln ein.
+- **Alles andere,** zum Beispiel Bilder und Links: auf das Bild oder den Stift klicken. Es öffnet sich das normale Formular des Moduls, die Seite ändert sich beim Tippen mit.
+
+Gespeichert wird erst mit **Speichern** (auch Strg+S oder ⌘S). Hat inzwischen jemand anderes denselben Text geändert, wird nichts überschrieben, sondern es erscheint ein Hinweis. Neue Zeilen, die Reihenfolge und die Abstände bleiben dem Backend vorbehalten. Es gelten dieselben Rechte wie dort.
+
+Formatierter Text lässt sich direkt auf der Seite bearbeiten, wenn das Modul das Feld `Editor` aus dem AddOn [`klxm/tiptap`](https://github.com/KLXM/tiptap) benutzt. Das AddOn ist freiwillig.
 
 ## Für Entwickler
 
@@ -99,6 +107,12 @@ $id = 'teaser-' . $this->slice->id . '-' . ($context->slotId ?? '');
 ```
 
 `GridContext` kennt außerdem `slice`, `rowId` und `cellId`.
+
+### Texte direkt auf der Seite
+
+Dafür ist in den Modulen nichts vorzubereiten. Bearbeiten lassen sich die Felder `Text`, `Textarea` und `Editor`, wenn das Modul ihren Wert unverändert ausgibt: Text mit `escape()`, mehrzeiligen Text auch mit `nl2br()`. Was ein Modul kürzt, umwandelt oder in ein Attribut schreibt, wird im Formular geändert. Das gilt auch für leere Felder und für Einträge in Listen.
+
+Beim Bearbeiten steht um jeden Text ein zusätzliches Element (`<span data-twgb-text>` oder `<div data-twgb-text>`). Besucher bekommen es nie.
 
 ### Rechte
 

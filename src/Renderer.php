@@ -108,7 +108,7 @@ final class Renderer
             . ($full ? self::video($row['bg_video']) : '')
             . '<' . $tag . ' class="' . self::classes($container) . '"' . self::href($link) . ($full ? '' : $background . self::style([$image])) . self::animation($row) . '>'
             . ($full ? '' : self::video($row['bg_video']))
-            . '<div class="' . self::classes($grid) . '"' . self::style($gap) . '>' . $cells . '</div>'
+            . '<div class="' . self::classes($grid) . '"' . self::style($gap) . FrontendEditing::rowAttributes($slice, $row['id'], $spans) . '>' . $cells . '</div>'
             . '</' . $tag . '></section>';
     }
 
@@ -139,7 +139,7 @@ final class Renderer
 
         $blocks = '';
         foreach ($cell['modules'] as $slot) {
-            $blocks .= FrontendEditing::wrap(Blocks::render($slot, $slice, $rowId, $cell['id']), $slice, $cell['id'], $slot);
+            $blocks .= FrontendEditing::wrap(Blocks::render($slot, $slice, $rowId, $cell['id']), $slice, $rowId, $cell['id'], $slot);
         }
 
         $tag = '' === $link ? 'div' : 'a';

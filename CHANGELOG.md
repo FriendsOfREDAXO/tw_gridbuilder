@@ -10,6 +10,8 @@ Erste Fassung für **REDAXO 6**. Für REDAXO 5 gilt weiter die Reihe 2.x.
 - In die Spalten passen alle Module von REDAXO 6, mit allen Feldtypen: Editor, Medienlisten, Wiederholungen und eigene Felder. Der Kommentar `/* tw_gridblock kompatibel */` entfällt; welche Module zur Auswahl stehen, legt die Konfiguration fest.
 - Eingaben prüft jedes Modul mit seinen eigenen Regeln, zum Beispiel Pflichtfelder. Der Editor zeigt die betroffene Spalte.
 - Bilder, Videos und Artikel im Raster gelten als „in Benutzung“. REDAXO warnt also vor dem Löschen.
+- Texte lassen sich auf der Website direkt anklicken und tippen, formatierter Text mit dem AddOn `klxm/tiptap`. Das Verfahren stammt aus dem AddOn [fluid](https://github.com/KLXM/fluid).
+- Spaltenbreiten lassen sich auf der Website mit der Maus oder den Pfeiltasten ändern.
 - Bearbeiten im Frontend zeigt das normale Formular des Moduls mit allen Feldern, samt Medienpool und Linkauswahl. Es gibt dafür einen Schalter in der Konfiguration statt einer Kennzeichnung je Modul.
 - Einzelne Zeilen lassen sich offline schalten.
 

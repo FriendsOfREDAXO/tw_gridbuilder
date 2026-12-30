@@ -13,7 +13,8 @@
         "redaxo/core": "^6.0@dev"
     },
     "suggest": {
-        "friendsofredaxo/focuspoint": "Bildausschnitt der Hintergrundbilder nach dem Fokuspunkt"
+        "friendsofredaxo/focuspoint": "Bildausschnitt der Hintergrundbilder nach dem Fokuspunkt",
+        "klxm/tiptap": "Formatierten Text direkt auf der Website bearbeiten"
     },
     "autoload": {
         "psr-4": {
