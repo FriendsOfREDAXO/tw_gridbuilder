@@ -1,5 +1,37 @@
 # Changelog — TW GridBuilder
 
+## [3.0.0-beta.1] — 2026-12-30
+
+Erste Fassung für **REDAXO 6**. Für REDAXO 5 gilt weiter die Reihe 2.x.
+
+### Neu
+
+- Das Raster ist ein fertiges Modul „TW GridBuilder“. Es muss kein Modul-Code mehr kopiert werden, auch nicht nach Updates.
+- In die Spalten passen alle Module von REDAXO 6, mit allen Feldtypen: Editor, Medienlisten, Wiederholungen und eigene Felder. Der Kommentar `/* tw_gridblock kompatibel */` entfällt; welche Module zur Auswahl stehen, legt die Konfiguration fest.
+- Eingaben prüft jedes Modul mit seinen eigenen Regeln, zum Beispiel Pflichtfelder. Der Editor zeigt die betroffene Spalte.
+- Bilder, Videos und Artikel im Raster gelten als „in Benutzung“. REDAXO warnt also vor dem Löschen.
+- Bearbeiten im Frontend zeigt das normale Formular des Moduls mit allen Feldern, samt Medienpool und Linkauswahl. Es gibt dafür einen Schalter in der Konfiguration statt einer Kennzeichnung je Modul.
+- Einzelne Zeilen lassen sich offline schalten.
+
+### Geändert
+
+- `$twgbContext` heißt jetzt `GridContext::current()`.
+- Beim Verschieben, Duplizieren, Einfügen und Löschen von Spalten passen sich die Breiten an, damit eine Zeile bei zwölf Teilen bleibt.
+- Vor dem Verringern der Spaltenzahl fragt der Editor nach, wenn dabei Inhalte verloren gehen.
+- Module, die ein Benutzer nicht bearbeiten darf, bleiben unverändert stehen und lassen sich von ihm nicht löschen.
+- Links auf gelöschte Artikel werden nicht mehr ausgegeben.
+- Vue wird mitgeliefert, die Vorlage ist fertig übersetzt. Der Editor läuft damit mit der Content Security Policy von REDAXO 6.
+
+### Entfallen
+
+- Das eigene Dokument zum Farbkontext. Eine kurze Vorlage steht in der README.
+- Das Kopieren der CSS-Datei (`css_output_path`): Die Datei lässt sich direkt aus `vendor/` importieren.
+- Der Schalter `fluid_tailwind`.
+
+### Umstieg von REDAXO 5
+
+Inhalte werden nicht automatisch übernommen, denn die Module darin sind in REDAXO 6 neue Klassen mit eigenen Feldern. Die Einstellungen von Zeilen und Spalten haben dieselben Namen behalten.
+
 ## [2.22.1] — 2026-12-30
 
 ### Doku
@@ -67,7 +99,7 @@ Zeilen- und Zellen-Panel haben im Abschnitt **„Hintergrund"** ein neues Feld
 `data-surface="…"`-Attribut aus, über das das **Projekt-CSS** Schrift-, Link- und
 Hover-Farben passend zum Untergrund festlegt. Konzept, CSS-Vertrag und eine
 fertige Umsetzung zum Kopieren (mit und ohne Tailwind, ganz ohne weiteres Addon):
-**`docs/farbkontext.md`**.
+im Dokument zum Farbkontext.
 
 #### Hintergrund / Motivation
 
@@ -125,7 +157,7 @@ Beide Felder sind unabhängig:
   werden (Code ersetzen, Modul **nicht** neu anlegen). Gespeicherte Slice-Inhalte
   und `REX_VALUE[1]` bleiben unverändert.
 - **Wirkung nur mit Projekt-CSS:** `data-surface` ist ein Haken für dein Stylesheet.
-  Ohne passende Regeln (siehe `docs/farbkontext.md`) bleibt das Attribut wirkungslos
+  Ohne passende Regeln  bleibt das Attribut wirkungslos
   – kein Fehler, „Automatisch" verhält sich exakt wie bisher. Nach dem Ergänzen der
   Regeln ist ein CSS-Rebuild des Themes nötig.
 - Kein Assets-URL-Bump nötig über die Version hinaus: `boot.php` hängt bereits

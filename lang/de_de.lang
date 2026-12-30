@@ -1,0 +1,21 @@
+
+tw_gridbuilder_loading = Raster wird geladen …
+tw_gridbuilder_layout_missing = Das Raster konnte nicht gelesen werden. Bitte lade die Seite neu und versuche es noch einmal.
+tw_gridbuilder_empty = Noch keine Zeilen
+tw_gridbuilder_row = Zeile {0}
+tw_gridbuilder_column = {0} Spalte
+tw_gridbuilder_columns = {0} Spalten
+tw_gridbuilder_cell_empty = Leer
+tw_gridbuilder_block_error = Das Modul meldet einen Fehler: {0}
+tw_gridbuilder_module_missing = Das Modul „{0}“ gibt es nicht mehr. Der Inhalt bleibt gespeichert.
+tw_gridbuilder_preview_locked = Keine Vorschau: Dieses Modul darfst du nicht bearbeiten.
+tw_gridbuilder_invalid = Zeile {0}, Spalte {1}, „{2}“: {3}
+tw_gridbuilder_no_permission = Zeile {0}, Spalte {1}: Das Modul „{2}“ darfst du nicht einsetzen.
+tw_gridbuilder_not_removable = Das Modul „{0}“ darfst du nicht löschen.
+
+tw_gridbuilder_fe_edit = Inhalte bearbeiten
+tw_gridbuilder_fe_done = Fertig
+tw_gridbuilder_fe_close = Schließen
+tw_gridbuilder_fe_title = Inhalt bearbeiten
+tw_gridbuilder_fe_saved = Gespeichert. Die Änderung ist jetzt auf der Website.
+tw_gridbuilder_fe_unsaved = Die Änderungen sind noch nicht gespeichert. Trotzdem schließen?

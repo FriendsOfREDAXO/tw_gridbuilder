@@ -1,7 +1,28 @@
 {
+    "name": "friendsofredaxo/tw_gridbuilder",
+    "description": "Seitenlayouts aus Zeilen, Spalten und beliebigen Modulen direkt im Backend bauen (Tailwind-Raster)",
+    "type": "redaxo-addon",
+    "version": "3.0.0-beta.1",
+    "license": "MIT",
+    "homepage": "https://github.com/FriendsOfREDAXO/tw_gridbuilder",
+    "authors": [
+        { "name": "Friends Of REDAXO", "homepage": "https://github.com/FriendsOfREDAXO" }
+    ],
+    "require": {
+        "php": "^8.5",
+        "redaxo/core": "^6.0@dev"
+    },
+    "suggest": {
+        "friendsofredaxo/focuspoint": "Bildausschnitt der Hintergrundbilder nach dem Fokuspunkt"
+    },
     "autoload": {
         "psr-4": {
-            "FriendsOfRedaxo\\TwGridBuilder\\": "lib"
+            "FriendsOfRedaxo\\TwGridBuilder\\": "src/"
+        }
+    },
+    "extra": {
+        "redaxo": {
+            "addon-class": "FriendsOfRedaxo\\TwGridBuilder\\TwGridBuilderAddon"
         }
     }
 }
